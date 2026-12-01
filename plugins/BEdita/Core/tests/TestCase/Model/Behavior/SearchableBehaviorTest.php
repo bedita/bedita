@@ -151,10 +151,10 @@ class SearchableBehaviorTest extends TestCase
         $table = $this->fetchTable('FakeMammals');
         $table->addBehavior('BEdita/Core.Searchable');
 
-        $table->find('query', string: 'ala', exact: true, options: ['type' => 'documents', 'root' => false])->toArray();
+        $table->find('query', string: 'ala', exact: true, options: ['type' => ['documents'], 'root' => 'site-uname'])->toArray();
         Configure::write('Search', $backupConf);
 
-        static::assertSame(['exact' => true, 'type' => 'documents', 'root' => false], $adapter->options);
+        static::assertSame(['exact' => true, 'type' => ['documents'], 'root' => 'site-uname'], $adapter->options);
     }
 
     /**
