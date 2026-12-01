@@ -154,7 +154,6 @@ class SearchableBehaviorTest extends TestCase
         $table->find('query', string: 'ala', exact: true, root: 'site-uname')->toArray();
         static::assertSame(['exact' => true, 'root' => 'site-uname'], $adapter->options);
 
-        // `type` collides with `Table::find()` first parameter: call the finder directly.
         $searchable = $table->getBehavior('Searchable');
         $searchable->findQuery($table->find(), 'ala', type: ['documents'], root: 'site-uname');
         Configure::write('Search', $backupConf);
