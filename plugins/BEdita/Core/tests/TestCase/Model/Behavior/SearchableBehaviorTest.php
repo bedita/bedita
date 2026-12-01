@@ -126,6 +126,38 @@ class SearchableBehaviorTest extends TestCase
     }
 
     /**
+     * Test that `query` finder forwards `options` to the search adapter.
+     *
+     * @return void
+     */
+    public function testFindQueryForwardsOptions(): void
+    {
+        $adapter = new class extends BaseAdapter {
+            public array $options = [];
+
+            public function search(SelectQuery $query, string $text, array $options = []): SelectQuery
+            {
+                $this->options = $options;
+
+                return $query;
+            }
+
+            public function indexResource(EntityInterface $entity, string $operation): void
+            {
+            }
+        };
+        $backupConf = Configure::read('Search');
+        Configure::write('Search', ['adapters' => ['default' => ['className' => $adapter]]]);
+        $table = $this->fetchTable('FakeMammals');
+        $table->addBehavior('BEdita/Core.Searchable');
+
+        $table->find('query', string: 'ala', exact: true, options: ['type' => 'documents', 'root' => false])->toArray();
+        Configure::write('Search', $backupConf);
+
+        static::assertSame(['exact' => true, 'type' => 'documents', 'root' => false], $adapter->options);
+    }
+
+    /**
      * Data provider for `testGetAdapter` test case.
      *
      * @return array
