@@ -203,13 +203,17 @@ class SearchableBehavior extends Behavior
     /**
      * Finder for query search.
      *
+     * Additional named arguments are forwarded to the search adapter as options.
+     * Options named like `Table::find()` parameters (i.e. `type`) can't be passed through `find('query', ...)`:
+     * use the `query` filter or call this method directly.
+     *
      * @param \Cake\ORM\Query\SelectQuery $query Query object instance.
      * @param string $string The text to search.
      * @param bool $exact Whether to perform an exact search.
-     * @param array $options Additional options forwarded to the search adapter.
+     * @param mixed ...$options Additional search adapter options.
      * @return \Cake\ORM\Query\SelectQuery
      */
-    public function findQuery(SelectQuery $query, string $string, bool $exact = false, array $options = []): SelectQuery
+    public function findQuery(SelectQuery $query, string $string, bool $exact = false, mixed ...$options): SelectQuery
     {
         if (empty($string)) {
             throw new BadFilterException([

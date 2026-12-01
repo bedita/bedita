@@ -126,7 +126,7 @@ class SearchableBehaviorTest extends TestCase
     }
 
     /**
-     * Test that `query` finder forwards `options` to the search adapter.
+     * Test that `query` finder forwards additional named arguments to the search adapter.
      *
      * @return void
      */
@@ -151,11 +151,15 @@ class SearchableBehaviorTest extends TestCase
         $table = $this->fetchTable('FakeMammals');
         $table->addBehavior('BEdita/Core.Searchable');
 
-        $options = ['type' => ['documents'], 'root' => 'site-uname'];
-        $table->find('query', string: 'ala', exact: true, options: $options)->toArray();
+        $table->find('query', string: 'ala', exact: true, root: 'site-uname')->toArray();
+        static::assertSame(['exact' => true, 'root' => 'site-uname'], $adapter->options);
+
+        // `type` collides with `Table::find()` first parameter: call the finder directly.
+        $searchable = $table->getBehavior('Searchable');
+        $searchable->findQuery($table->find(), 'ala', type: ['documents'], root: 'site-uname');
         Configure::write('Search', $backupConf);
 
-        static::assertSame(['exact' => true] + $options, $adapter->options);
+        static::assertSame(['exact' => false, 'type' => ['documents'], 'root' => 'site-uname'], $adapter->options);
     }
 
     /**
