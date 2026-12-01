@@ -206,9 +206,10 @@ class SearchableBehavior extends Behavior
      * @param \Cake\ORM\Query\SelectQuery $query Query object instance.
      * @param string $string The text to search.
      * @param bool $exact Whether to perform an exact search.
+     * @param mixed ...$options Additional search adapter options.
      * @return \Cake\ORM\Query\SelectQuery
      */
-    public function findQuery(SelectQuery $query, string $string, bool $exact = false): SelectQuery
+    public function findQuery(SelectQuery $query, string $string, bool $exact = false, mixed ...$options): SelectQuery
     {
         if (empty($string)) {
             throw new BadFilterException([
@@ -217,6 +218,6 @@ class SearchableBehavior extends Behavior
             ]);
         }
 
-        return $this->getAdapter()->search($query, $string, compact('exact'));
+        return $this->getAdapter()->search($query, $string, compact('exact') + $options);
     }
 }
