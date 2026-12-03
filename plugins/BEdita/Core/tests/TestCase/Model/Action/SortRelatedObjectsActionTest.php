@@ -119,6 +119,43 @@ class SortRelatedObjectsActionTest extends TestCase
     }
 
     /**
+     * Data provider for `testExecuteInvalidSort`.
+     *
+     * @return array
+     */
+    public function executeInvalidSortProvider(): array
+    {
+        return [
+            'subquery in field' => [
+                "(CASE WHEN (SELECT COUNT(*) FROM users WHERE username = 'first user') > 0 THEN Objects.id ELSE 1000000 - Objects.id END)",
+                'ASC',
+            ],
+            'expression in field' => ['id * 1', 'ASC'],
+            'aliased field' => ['Objects.title', 'ASC'],
+            'unknown field' => ['not_a_column', 'ASC'],
+            'invalid direction' => ['title', 'ASC, id'],
+        ];
+    }
+
+    /**
+     * Test `execute` rejects sort field/direction that are not a column / ASC|DESC (SQL injection in ORDER BY).
+     *
+     * @param string $field Sort field
+     * @param string $direction Sort direction
+     * @return void
+     * @dataProvider executeInvalidSortProvider
+     */
+    public function testExecuteInvalidSort(string $field, string $direction): void
+    {
+        $this->expectException(InvalidDataException::class);
+        $Documents = $this->fetchTable('documents');
+        $entity = $Documents->get(2);
+        $association = $Documents->getAssociation('Test');
+        $action = new SortRelatedObjectsAction(compact('association'));
+        $action(compact('entity', 'field', 'direction'));
+    }
+
+    /**
      * Test `execute` with invalid association.
      *
      * @return void
