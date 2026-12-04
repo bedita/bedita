@@ -22,6 +22,7 @@ use BEdita\Core\Utility\LoggedUser;
 use Cake\ORM\Association\BelongsToMany;
 use Cake\TestSuite\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * {@see \BEdita\Core\Model\Action\SortRelatedObjectsAction} Test Case
@@ -121,6 +122,43 @@ class SortRelatedObjectsActionTest extends TestCase
         static::assertEquals($relatedEntities[1]->get('id'), $relatedEntitiesCompare[1]->get('id'));
         static::assertEquals(1, $relatedEntitiesCompare[0]->get('_joinData')['inv_priority']);
         static::assertEquals(2, $relatedEntitiesCompare[1]->get('_joinData')['inv_priority']);
+    }
+
+    /**
+     * Data provider for `testExecuteInvalidSort`.
+     *
+     * @return array
+     */
+    public static function executeInvalidSortProvider(): array
+    {
+        return [
+            'subquery in field' => [
+                "(CASE WHEN (SELECT COUNT(*) FROM users WHERE username = 'first user') > 0 THEN Objects.id ELSE 1000000 - Objects.id END)",
+                'ASC',
+            ],
+            'expression in field' => ['id * 1', 'ASC'],
+            'aliased field' => ['Objects.title', 'ASC'],
+            'unknown field' => ['not_a_column', 'ASC'],
+            'invalid direction' => ['title', 'ASC, id'],
+        ];
+    }
+
+    /**
+     * Test `execute` rejects sort field/direction that are not a column / ASC|DESC (SQL injection in ORDER BY).
+     *
+     * @param string $field Sort field
+     * @param string $direction Sort direction
+     * @return void
+     */
+    #[DataProvider('executeInvalidSortProvider')]
+    public function testExecuteInvalidSort(string $field, string $direction): void
+    {
+        $this->expectException(InvalidDataException::class);
+        $Documents = $this->fetchTable('documents');
+        $entity = $Documents->get(2);
+        $association = $Documents->getAssociation('Test');
+        $action = new SortRelatedObjectsAction(compact('association'));
+        $action(compact('entity', 'field', 'direction'));
     }
 
     /**

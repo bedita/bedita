@@ -4166,6 +4166,49 @@ class ObjectsControllerTest extends IntegrationTestCase
     }
 
     /**
+     * Test relationshipsSort rejects a sort field that is not a column (SQL injection in ORDER BY).
+     *
+     * @return void
+     */
+    public function testRelationshipsSortInvalidField(): void
+    {
+        $this->configRequestHeaders('PATCH', $this->getUserAuthHeader());
+        $this->patch('/documents/2/relationships/test/sort', json_encode([
+            'meta' => [
+                'field' => "(CASE WHEN (SELECT COUNT(*) FROM users WHERE username = 'first user') > 0 THEN 1 ELSE 2 END)",
+                'direction' => 'ASC',
+            ],
+        ]));
+        $this->assertResponseCode(400);
+        $this->assertContentType('application/vnd.api+json');
+        $this->assertResponseContains('Invalid sort');
+    }
+
+    /**
+     * Test relationshipsSort on an object the user is not allowed to update.
+     *
+     * @return void
+     */
+    public function testRelationshipsSortForbidden(): void
+    {
+        $objectTypesTable = $this->fetchTable('ObjectTypes');
+        /** @var \BEdita\Core\Model\Entity\ObjectType $ot */
+        $ot = $objectTypesTable->get('documents');
+        $ot->addAssoc('Permissions');
+        $objectTypesTable->saveOrFail($ot);
+
+        $this->configRequestHeaders('PATCH', $this->getUserAuthHeader('second user', 'password2'));
+        $this->patch('/documents/2/relationships/test/sort', json_encode([
+            'meta' => [
+                'field' => 'title',
+                'direction' => 'desc',
+            ],
+        ]));
+        $this->assertResponseCode(403);
+        $this->assertContentType('application/vnd.api+json');
+    }
+
+    /**
      * Test `clone` method.
      *
      * @return void
