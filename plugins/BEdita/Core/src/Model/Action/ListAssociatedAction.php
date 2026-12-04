@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace BEdita\Core\Model\Action;
 
+use BEdita\Core\Exception\InvalidDataException;
 use Cake\Collection\CollectionInterface;
 use Cake\Database\Expression\QueryExpression;
 use Cake\Database\ExpressionInterface;
@@ -227,7 +228,13 @@ class ListAssociatedAction extends BaseAction
             $query = $query->select($this->Association->junction());
         }
         if (!empty($data['sort'])) {
-            $query = $query->order([$table->aliasField($data['sort']['field']) => $data['sort']['direction']]);
+            $field = (string)Hash::get($data, 'sort.field');
+            $direction = strtoupper((string)Hash::get($data, 'sort.direction'));
+            // `field` ends up unquoted in ORDER BY: allow only real columns of target table
+            if (!$table->hasField($field) || !in_array($direction, ['ASC', 'DESC'], true)) {
+                throw new InvalidDataException(sprintf('Invalid sort: "%s" "%s"', $field, $direction));
+            }
+            $query = $query->order([$table->aliasField($field) => $direction]);
         } elseif ($this->Association instanceof BelongsToMany || $this->Association instanceof HasMany) {
             $sort = $this->sort($this->Association, $primaryKey);
             $query = $query->order($sort);

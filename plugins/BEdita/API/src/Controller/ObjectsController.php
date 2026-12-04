@@ -545,6 +545,7 @@ class ObjectsController extends ResourcesController
         $this->setRelationshipsAllowedMethods($association);
         $action = new GetObjectAction(['table' => $this->Table, 'objectType' => $this->objectType]);
         $entity = $action(['primaryKey' => $id]);
+        $this->Authorization->authorize($entity, 'update');
         $action = new SortRelatedObjectsAction(compact('association'));
         $count = $action(['entity' => $entity, 'field' => $field, 'direction' => $direction]);
         if ($count === 0) {
