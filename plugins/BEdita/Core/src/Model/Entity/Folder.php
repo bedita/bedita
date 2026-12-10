@@ -18,7 +18,7 @@ use BEdita\Core\Model\Behavior\AdjacencyListBehavior;
 use BEdita\Core\Model\Table\RolesTable;
 use BEdita\Core\Utility\LoggedUser;
 use Cake\Datasource\Exception\RecordNotFoundException;
-use Cake\ORM\Query;
+use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\Table;
 use Cake\ORM\TableRegistry;
 use Cake\Utility\Hash;
@@ -129,7 +129,7 @@ class Folder extends ObjectEntity
         $descendantPermitted = $Trees->unhydratedFind('descendants', for: $node->id)
             ->innerJoinWith(
                 'Objects.Permissions',
-                fn(Query $q): Query => $q->where(['Permissions.role_id IN' => $roleIds]),
+                fn(SelectQuery $q): SelectQuery => $q->where(['Permissions.role_id IN' => $roleIds]),
             )
             ->select(['existing' => 1])
             ->limit(1)

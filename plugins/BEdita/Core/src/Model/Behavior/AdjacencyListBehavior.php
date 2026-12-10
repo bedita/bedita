@@ -30,7 +30,6 @@ use Cake\ORM\Association\BelongsTo;
 use Cake\ORM\Association\BelongsToMany;
 use Cake\ORM\Behavior;
 use Cake\ORM\Entity;
-use Cake\ORM\Query;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\Table;
 use InvalidArgumentException;
@@ -163,7 +162,7 @@ class AdjacencyListBehavior extends Behavior
 
         $hasCycle = $this->table()
             ->find('descendants', for: $entity)
-            ->select(fn(Query $q): array => ['count' => $q->func()->count('*')])
+            ->select(fn(SelectQuery $q): array => ['count' => $q->func()->count('*')])
             ->where(fn(QueryExpression $exp): QueryExpression => $exp->add(
                 new TupleComparison(
                     array_map([$this->table(), 'aliasField'], $bindingKey),
@@ -494,7 +493,7 @@ class AdjacencyListBehavior extends Behavior
         if (empty($for)) {
             throw new InvalidArgumentException('Missing required `for` option');
         }
-        if ($for instanceof Query) {
+        if ($for instanceof SelectQuery) {
             $for = $for->first();
             if ($for === null) {
                 throw new InvalidArgumentException('Query for the `for` option returned no results');
