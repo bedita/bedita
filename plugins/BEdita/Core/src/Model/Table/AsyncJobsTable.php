@@ -169,7 +169,11 @@ class AsyncJobsTable extends Table
     public function lock(string $uuid, mixed $duration = '+5 minutes'): AsyncJob
     {
         return $this->getConnection()->transactional(function () use ($uuid, $duration) {
-            $entity = $this->get($uuid, finder: 'pending');
+            /** @var \BEdita\Core\Model\Entity\AsyncJob $entity */
+            $entity = $this->find('pending')
+                ->where(fn(QueryExpression $exp): QueryExpression => $exp->eq($this->aliasField('uuid'), $uuid))
+                ->epilog('FOR UPDATE')
+                ->firstOrFail();
             $entity->max_attempts -= 1;
             $entity->locked_until = new DateTime($duration);
 
