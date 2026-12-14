@@ -16,6 +16,7 @@ namespace BEdita\Core\Test\TestCase\Model\Table;
 
 use BEdita\Core\Model\Entity\AsyncJob;
 use BEdita\Core\Model\Table\AsyncJobsTable;
+use Cake\Database\Driver\Sqlite;
 use Cake\Datasource\ConnectionManager;
 use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\I18n\DateTime;
@@ -111,6 +112,10 @@ class AsyncJobsTableTest extends TestCase
      */
     public function testLock()
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         $uuid = 'd6bb8c84-6b29-432e-bb84-c3c4b2c1b99c';
 
         $eventDispatched = 0;
@@ -142,6 +147,10 @@ class AsyncJobsTableTest extends TestCase
      */
     public function testLockNotPending()
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         $this->expectException(RecordNotFoundException::class);
         $this->AsyncJobs->lock('6407afa6-96a3-4aeb-90c1-1541756efdef');
     }
