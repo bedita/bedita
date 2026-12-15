@@ -18,6 +18,8 @@ use BEdita\Core\Job\JobService;
 use BEdita\Core\Job\QueueJob;
 use BEdita\Core\Job\ServiceRegistry;
 use BEdita\Core\Model\Table\AsyncJobsTable;
+use Cake\Database\Driver\Sqlite;
+use Cake\Datasource\ConnectionManager;
 use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Event\EventInterface;
 use Cake\Event\EventManager;
@@ -147,6 +149,10 @@ class QueueJobTest extends TestCase
     #[DataProvider('executeProvider')]
     public function testExecute(string $expected, $return, string $uuid = self::TEST_UUID): void
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         ServiceRegistry::set('example', $this->getStubService($return));
 
         $message = $this->createMessage(['data' => compact('uuid')]);
@@ -163,6 +169,10 @@ class QueueJobTest extends TestCase
      */
     public function testServiceFailsThenMissingAsyncJob(): void
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         ServiceRegistry::set('example', $this->getStubService(false));
         $message = $this->createMessage(['data' => ['uuid' => self::TEST_UUID]]);
 

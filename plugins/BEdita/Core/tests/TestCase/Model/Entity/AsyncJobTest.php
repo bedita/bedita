@@ -18,6 +18,7 @@ use BadMethodCallException;
 use BEdita\Core\Job\JobService;
 use BEdita\Core\Job\ServiceRegistry;
 use BEdita\Core\Model\Entity\AsyncJob;
+use Cake\Database\Driver\Sqlite;
 use Cake\Datasource\ConnectionManager;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\TestCase;
@@ -157,6 +158,10 @@ class AsyncJobTest extends TestCase
      */
     public function testRun()
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         $service = $this->getStubBuilder(JobService::class)->getStub();
         $service->method('run')->willReturn(true);
         ServiceRegistry::set('example', $service);

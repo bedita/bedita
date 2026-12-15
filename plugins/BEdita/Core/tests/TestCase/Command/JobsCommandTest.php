@@ -20,6 +20,8 @@ use BEdita\Core\Job\JobService;
 use BEdita\Core\Job\ServiceRegistry;
 use Cake\Command\Command;
 use Cake\Console\TestSuite\ConsoleIntegrationTestTrait;
+use Cake\Database\Driver\Sqlite;
+use Cake\Datasource\ConnectionManager;
 use Cake\TestSuite\TestCase;
 use Cake\Utility\Text;
 use Exception;
@@ -95,6 +97,10 @@ class JobsCommandTest extends TestCase
      */
     public function testRetrocompatibility(): void
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         $uuid = 'd6bb8c84-6b29-432e-bb84-c3c4b2c1b99c';
         ServiceRegistry::set('example', $this->getStubService());
         $this->exec(sprintf('jobs run %s', $uuid));
@@ -110,6 +116,10 @@ class JobsCommandTest extends TestCase
      */
     public function testProcess()
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         $uuid = 'd6bb8c84-6b29-432e-bb84-c3c4b2c1b99c';
         ServiceRegistry::set('example', $this->getStubService());
         $this->exec(sprintf('jobs process %s', $uuid));
@@ -125,6 +135,10 @@ class JobsCommandTest extends TestCase
      */
     public function testProcessInvalid()
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         $uuid = Text::uuid(); // This UUID hopefully does not exist. :)
         ServiceRegistry::set('example', $this->getStubService());
         $this->exec(sprintf('jobs process %s', $uuid));
@@ -140,6 +154,10 @@ class JobsCommandTest extends TestCase
      */
     public function testProcessFailException()
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         $exception = new BadMethodCallException('example');
         $uuid = 'd6bb8c84-6b29-432e-bb84-c3c4b2c1b99c';
         ServiceRegistry::set('example', $this->getStubService($exception));
@@ -156,6 +174,10 @@ class JobsCommandTest extends TestCase
      */
     public function testProcessFailSmooth()
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         $uuid = 'd6bb8c84-6b29-432e-bb84-c3c4b2c1b99c';
         ServiceRegistry::set('example', $this->getStubService(false));
         $this->exec(sprintf('jobs process %s', $uuid));
@@ -170,6 +192,10 @@ class JobsCommandTest extends TestCase
      */
     public function testProcessFailHard()
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         $uuid = 'd6bb8c84-6b29-432e-bb84-c3c4b2c1b99c';
         ServiceRegistry::set('example', $this->getStubService(false));
         $this->exec(sprintf('jobs process -F %s', $uuid));
@@ -184,6 +210,10 @@ class JobsCommandTest extends TestCase
      */
     public function testPending()
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         ServiceRegistry::set('example', $this->getStubService());
         ServiceRegistry::set('example2', $this->getStubService());
         ServiceRegistry::set('signup', $this->getStubService());
@@ -201,6 +231,10 @@ class JobsCommandTest extends TestCase
      */
     public function testPendingMultipleServices()
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         ServiceRegistry::set('example2', $this->getStubService());
         ServiceRegistry::set('signup', $this->getStubService());
         $this->exec('jobs pending --service example2 -s signup');
@@ -232,6 +266,10 @@ class JobsCommandTest extends TestCase
      */
     public function testPendingFailHard()
     {
+        if (ConnectionManager::get('default')->getDriver() instanceof Sqlite) {
+            $this->markTestSkipped('Locking read is not supported on SQLite');
+        }
+
         ServiceRegistry::set('example', $this->getStubService(false));
         $this->exec('jobs pending -F');
         $this->assertExitCode(Command::CODE_ERROR);
