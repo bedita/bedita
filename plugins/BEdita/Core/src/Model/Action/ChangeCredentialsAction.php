@@ -98,6 +98,7 @@ class ChangeCredentialsAction extends BaseAction
         }
 
         $user = $this->Users->get($asyncJob->payload['user_id'], contain: ['Roles']);
+        $this->Users->checkPasswordPolicy($data['password']);
         $user->password_hash = $data['password'];
         $this->Users->saveOrFail($user);
 

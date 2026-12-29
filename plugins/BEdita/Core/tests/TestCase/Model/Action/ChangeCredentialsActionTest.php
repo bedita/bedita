@@ -14,14 +14,17 @@ declare(strict_types=1);
  */
 namespace BEdita\Core\Test\TestCase\Model\Action;
 
+use Authentication\PasswordHasher\DefaultPasswordHasher;
 use BEdita\Core\Exception\InvalidDataException;
 use BEdita\Core\Model\Action\ChangeCredentialsAction;
 use BEdita\Core\Model\Action\SaveEntityAction;
 use BEdita\Core\Model\Entity\AsyncJob;
 use BEdita\Core\Model\Entity\User;
+use Cake\Core\Configure;
 use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Event\Event;
 use Cake\Event\EventManager;
+use Cake\Http\Exception\BadRequestException;
 use Cake\I18n\DateTime;
 use Cake\Mailer\TransportFactory;
 use Cake\ORM\TableRegistry;
@@ -65,6 +68,16 @@ class ChangeCredentialsActionTest extends TestCase
         TransportFactory::setConfig('default', [
             'className' => 'Debug',
         ]);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function tearDown(): void
+    {
+        Configure::delete('Auth.passwordPolicy');
+
+        parent::tearDown();
     }
 
     /**
@@ -119,6 +132,37 @@ class ChangeCredentialsActionTest extends TestCase
         static::assertEquals($res->id, $user->id);
         static::assertEquals($res->username, $user->username);
         static::assertSame(1, $eventDispatched, 'Event not dispatched');
+    }
+
+    /**
+     * Test that `Auth.passwordPolicy` is applied to the new password.
+     *
+     * @return void
+     */
+    public function testPasswordPolicy(): void
+    {
+        Configure::write('Auth.passwordPolicy', [
+            'rule' => '/^.{8,}$/',
+            'message' => 'Password must be at least 8 characters long',
+        ]);
+        $Users = TableRegistry::getTableLocator()->get('Users');
+        $AsyncJobs = TableRegistry::getTableLocator()->get('AsyncJobs');
+        $passwordHash = $Users->get(1)->password_hash;
+        $uuid = $this->createTestJob()->uuid;
+        $action = new ChangeCredentialsAction();
+
+        try {
+            $action(['uuid' => $uuid, 'password' => 'short']);
+            static::fail('Exception not thrown');
+        } catch (BadRequestException $e) {
+            static::assertSame('Password must be at least 8 characters long', $e->getMessage());
+        }
+        static::assertSame($passwordHash, $Users->get(1)->password_hash);
+        static::assertNull($AsyncJobs->get($uuid)->completed, 'Job must be still available');
+
+        $action(['uuid' => $uuid, 'password' => 'long enough']);
+        static::assertTrue((new DefaultPasswordHasher())->check('long enough', $Users->get(1)->password_hash));
+        static::assertNotNull($AsyncJobs->get($uuid)->completed);
     }
 
     /**
