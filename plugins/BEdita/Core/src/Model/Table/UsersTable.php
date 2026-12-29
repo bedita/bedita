@@ -546,10 +546,22 @@ class UsersTable extends Table
     public function beforeMarshal(EventInterface $event, ArrayObject $data): void
     {
         if (isset($data['password'])) {
-            $passwdRule = Configure::read('Auth.passwordPolicy.rule');
-            if (!empty($passwdRule) && !preg_match($passwdRule, $data['password'])) {
-                throw new BadRequestException(__d('bedita', Configure::read('Auth.passwordPolicy.message')));
-            }
+            $this->checkPasswordPolicy($data['password']);
+        }
+    }
+
+    /**
+     * Check password against `Auth.passwordPolicy` regexp rule, if present
+     *
+     * @param string $password The password to check
+     * @return void
+     * @throws \Cake\Http\Exception\BadRequestException if password is not valid
+     */
+    public function checkPasswordPolicy(string $password): void
+    {
+        $passwdRule = Configure::read('Auth.passwordPolicy.rule');
+        if (!empty($passwdRule) && !preg_match($passwdRule, $password)) {
+            throw new BadRequestException(__d('bedita', Configure::read('Auth.passwordPolicy.message')));
         }
     }
 }
